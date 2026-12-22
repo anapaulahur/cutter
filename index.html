@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cutter</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Cut videos to the exact frame on your phone. Nothing is uploaded.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cutter">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root { color-scheme: dark; --l: max(16px, env(safe-area-inset-left, 0px)); --r: max(16px, env(safe-area-inset-right, 0px)); --dim: rgba(255,255,255,.62); --up: #1b1b1b; --press: #2c2c2c; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: #000; overscroll-behavior: none; }
+body { color: #fff; font: 16px/1.4 'Helvetica Neue', Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; } button:disabled { opacity: .35; }
+button:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.main { width: 100%; min-height: 54px; border-radius: 99px; background: #fff; color: #000; font-weight: 600; font-size: 17px; } .soft { min-height: 48px; border-radius: 99px; background: var(--press); font-weight: 600; padding: 0 20px; }
+/* projects */
+#home { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(28px + env(safe-area-inset-top, 0px)) var(--r) calc(130px + env(safe-area-inset-bottom, 0px)) var(--l); } #home > * { max-width: 640px; margin-left: auto; margin-right: auto; }
+h1 { font-size: 38px; line-height: 1.05; letter-spacing: -.03em; font-weight: 600; margin: 0 0 22px; } #home p { color: var(--dim); } #empty { font-size: 20px; line-height: 1.4; } .small { font-size: 14px; }
+ul { list-style: none; margin: 0; padding: 0; } li { position: relative; overflow: hidden; border-top: 1px solid rgba(255,255,255,.14); }
+.row { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; align-items: center; width: 100%; padding: 12px 0; text-align: left; background: #000; touch-action: pan-y; transition: transform .22s ease-out; } .row.drag { transition: none; }
+.cover { width: 64px; height: 64px; border-radius: 12px; background: var(--up) center / cover; } .row b { display: block; font-size: 18px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .row i { display: block; font-style: normal; font-size: 14px; color: var(--dim); margin-top: 3px; font-variant-numeric: tabular-nums; }
+.wipe { position: absolute; inset: 0 0 0 auto; width: 96px; background: #ff3b30; font-weight: 600; visibility: hidden; } .swiped .wipe { visibility: visible; }
+.foot { position: fixed; left: 0; right: 0; bottom: 0; padding: 16px var(--r) calc(20px + env(safe-area-inset-bottom, 0px)) var(--l); background: linear-gradient(transparent, #000 45%); } .foot button { display: block; max-width: 600px; margin: 0 auto; }
+/* editor */
+#edit { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); overflow: hidden; }
+.bar { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px var(--r) 4px calc(var(--l) - 8px); min-height: 52px; } .ib { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; flex: none; } .ib:active, .tool:active { background: var(--press); }
+#name { justify-self: start; max-width: 100%; min-height: 44px; font-weight: 600; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #export { min-height: 38px; padding: 0 18px; border-radius: 99px; background: #fff; color: #000; font-weight: 600; font-size: 15px; }
+#screen { position: relative; display: grid; place-items: center; overflow: hidden; } #view { display: block; } #screen video { position: absolute; width: 2px; height: 2px; left: 0; top: 0; opacity: .01; pointer-events: none; }
+.play { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: 2px calc(var(--r) - 8px) 2px var(--l); } .play > div { display: flex; align-items: center; } .play > div:last-child { justify-content: flex-end; }
+#time { min-height: 44px; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: left; } #time span { color: var(--dim); } #time b { font-weight: 600; text-decoration: underline; text-decoration-color: rgba(255,255,255,.4); text-underline-offset: 4px; } #go svg { width: 30px; height: 30px; fill: currentColor; } #go { width: 52px; height: 52px; }
+#line { position: relative; height: clamp(150px, 27vh, 230px); height: clamp(150px, 27dvh, 230px); border-top: 1px solid rgba(255,255,255,.12); } #tl { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#more { position: absolute; right: var(--r); top: 40px; width: 44px; height: 44px; border-radius: 12px; background: #fff; color: #000; display: grid; place-items: center; box-shadow: 0 0 0 5px rgba(0,0,0,.65); }
+#tools { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; padding: 6px var(--r) 8px calc(var(--l) - 6px); border-top: 1px solid rgba(255,255,255,.12); touch-action: pan-x; } #tools::-webkit-scrollbar { display: none; }
+.tool { flex: 0 0 auto; min-width: 66px; min-height: 58px; padding: 6px 6px; border-radius: 12px; font-size: 12px; color: #fff; display: grid; justify-items: center; align-content: center; gap: 5px; white-space: nowrap; } .tool[aria-pressed="true"] { background: #fff; color: #000; }
+/* sheets */
+#veil { position: fixed; inset: 0; z-index: 20; } #sheet { position: fixed; z-index: 21; left: 0; right: 0; bottom: 0; max-width: 640px; margin: 0 auto; max-height: 82vh; overflow-y: auto; border-radius: 22px 22px 0 0; background: var(--up); padding: 18px var(--r) calc(20px + env(safe-area-inset-bottom, 0px)) var(--l); box-shadow: 0 -12px 40px rgba(0,0,0,.6); animation: up .22s ease-out; }
+@keyframes up { from { transform: translateY(40%); opacity: 0; } } .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; } .top h2 { font-size: 18px; margin: 0; letter-spacing: -.01em; } .top button { min-height: 44px; font-weight: 600; } .top .quiet { font-weight: 400; color: var(--dim); }
+.sl { display: grid; grid-template-columns: minmax(0, 1fr) auto; font-size: 15px; margin-top: 8px; } .sl output { font-variant-numeric: tabular-nums; font-weight: 600; } .sl input { grid-column: 1 / -1; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: none; touch-action: none; } input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: rgba(255,255,255,.3); } input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -12px; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.5); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; } .chips button { flex: 1 0 auto; min-height: 44px; padding: 0 14px; border-radius: 99px; background: var(--press); font-size: 15px; font-weight: 600; } .chips button[aria-pressed="true"] { background: #fff; color: #000; } #spc { display: grid; grid-template-columns: repeat(4, 1fr); } .lab { font-size: 14px; color: var(--dim); margin: 0; } .big { font-size: 34px; font-weight: 600; letter-spacing: -.02em; text-align: center; margin: 4px 0; font-variant-numeric: tabular-nums; }
+.fields { display: flex; gap: 12px; margin-bottom: 16px; } .fields label { flex: 1; font-size: 14px; color: var(--dim); } input[type=text] { display: block; width: 100%; min-height: 52px; margin-top: 6px; border: 0; border-radius: 14px; padding: 0 14px; background: var(--press); color: #fff; font: inherit; font-size: 20px; -webkit-user-select: text; user-select: text; }
+/* messages and export */
+#toast { position: fixed; z-index: 60; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 32px); padding: 10px 18px; border-radius: 22px; background: #333; font-size: 15px; } #edit:not([hidden]) ~ #toast { bottom: auto; top: calc(66px + env(safe-area-inset-top, 0px)); width: max-content; } #toast button { min-height: 32px; font-weight: 600; }
+#out { position: fixed; inset: 0; z-index: 40; background: #000; display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; gap: 14px; padding: calc(12px + env(safe-area-inset-top, 0px)) var(--r) calc(20px + env(safe-area-inset-bottom, 0px)) var(--l); } #out .pic { position: relative; } #out video, #out img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; } #out p { margin: 0; text-align: center; color: var(--dim); font-size: 15px; } #out .big { margin: 0; }
+.prog { height: 6px; border-radius: 6px; background: rgba(255,255,255,.2); overflow: hidden; } .prog i { display: block; height: 100%; background: #fff; transform-origin: 0 50%; transform: scaleX(0); } #out .two { display: flex; gap: 10px; } #out .two button { flex: 1; } #other { display: grid; place-items: center; min-height: 44px; color: #fff; font-size: 15px; }
+/* phone on its side: picture on the left, timeline on the right */
+@media (orientation: landscape) and (max-height: 520px) { #edit { grid-template-columns: 38% minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; } #screen { grid-row: 1 / -1; grid-column: 1; } .bar, .play, #line, #tools { grid-column: 2; } #line { height: auto; min-height: 120px; } }
+@media (prefers-reduced-motion: reduce) { #sheet { animation: none; } .row { transition: none; } }
+</style>
+</head>
+<body>
+<main id="home">
+  <h1>Cutter</h1>
+  <p id="empty" hidden>Choose your videos and cut them to the exact frame. They stay on this phone.</p>
+  <ul id="list"></ul>
+  <p class="small" id="note" role="status"></p>
+  <p class="small" id="version"></p>
+</main>
+<div class="foot" id="foot"><button class="main" id="new">New project</button></div>
+<section id="edit" hidden>
+  <div class="bar"><button class="ib" id="back" aria-label="Projects"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="name" aria-label="Rename"></button><button id="export">Export</button></div>
+  <div id="screen"><canvas id="view" aria-label="Preview"></canvas></div>
+  <div class="play"><div><button id="time" aria-label="Go to a time"></button></div>
+    <div><button class="ib" id="prev" aria-label="Back one frame"><svg viewBox="0 0 24 24"><path d="M14 7l-5 5 5 5"/></svg></button><button class="ib" id="go" aria-label="Play"></button><button class="ib" id="next" aria-label="Forward one frame"><svg viewBox="0 0 24 24"><path d="M10 7l5 5-5 5"/></svg></button></div>
+    <div><button class="ib" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 7L4.500 11.500 9 16M5 11.500h9a5 5 0 0 1 0 10h-2"/></svg></button><button class="ib" id="redo" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M15 7l4.500 4.500L15 16M19 11.500h-9a5 5 0 0 0 0 10h2"/></svg></button></div></div>
+  <div id="line"><canvas id="tl" role="img" aria-label="Timeline"></canvas><button id="more" aria-label="Add videos"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <div id="tools" role="toolbar"></div>
+</section>
+<div id="toast" role="status" hidden><span></span><button hidden>Undo</button></div>
+<div id="veil" hidden></div><div id="sheet" role="dialog" hidden></div>
+<section id="out" hidden></section>
+<input type="file" id="pickV" accept="video/*" multiple hidden><input type="file" id="pickA" accept="audio/*,video/*" multiple hidden>
+<script type="module" src="app.js"></script>
+</body>
+</html>
